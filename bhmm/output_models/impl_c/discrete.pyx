@@ -30,6 +30,8 @@ def update_pout(obs, weights, pout, dtype=numpy.float32):
 
     # cdef numpy.ndarray[int, ndim=1, mode="c"] obs
     obs = numpy.ascontiguousarray(obs, dtype=ctypes.c_int)
+    if len(obs) > 0 and (obs.min() < 0 or obs.max() >= M):
+        raise ValueError('observation symbols must be in [0, M).')
 
     # pointers to arrays
     if dtype == numpy.float64:

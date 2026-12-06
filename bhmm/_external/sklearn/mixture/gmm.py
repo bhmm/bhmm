@@ -444,7 +444,7 @@ class GMM(BaseEstimator):
                     from bhmm._external.clustering.kmeans_clustering_64 import init_centers
                 else:
                     raise ValueError("Could not handle dtype %s for clustering!" % X.dtype)
-                centers = init_centers(X, 'euclidean', self.n_components)
+                centers = init_centers(np.ascontiguousarray(X), 'euclidean', self.n_components)
                 self.means_ = centers
 
             if 'w' in self.init_params or not hasattr(self, 'weights_'):

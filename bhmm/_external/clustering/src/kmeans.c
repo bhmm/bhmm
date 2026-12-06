@@ -129,6 +129,10 @@ static PyObject *cluster(PyObject *self, PyObject *args) {
     /* import list of cluster centers */
     if(debug) printf("KMEANS: importing list of cluster centers...");
     N_centers = PyList_Size(py_centers);
+    if(N_centers==0) {
+        PyErr_SetString(PyExc_ValueError, "centers must contain at least one element.");
+        goto error;
+    }
     if(!(centers = malloc(N_centers*sizeof(FLT*)))) {
         PyErr_NoMemory(); goto error;
     }
@@ -149,7 +153,7 @@ static PyObject *cluster(PyObject *self, PyObject *args) {
         if(PyArray_TYPE(np_item)!=NPY_FLOAT32) { PyErr_SetString(PyExc_ValueError, "dtype of cluster center isn\'t FLT (32)."); goto error; };
         #endif
         if(debug) printf("%d", l++); /* 5 */
-        if(!PyArray_ISBEHAVED_RO(np_item) ) { PyErr_SetString(PyExc_ValueError, "cluster center isn\'t behaved."); goto error; };
+        if(!PyArray_ISCARRAY_RO(np_item) ) { PyErr_SetString(PyExc_ValueError, "cluster center isn\'t C-style contiguous or isn\'t behaved."); goto error; };
         if(debug) printf("%d", l++); /* 6 */
         if(PyArray_NDIM(np_item)!=1) { PyErr_SetString(PyExc_ValueError, "Number of dimensions of cluster centers must be 1."); goto error;  };
         if(debug) printf("%d", l++); /* 7 */
@@ -174,6 +178,7 @@ static PyObject *cluster(PyObject *self, PyObject *args) {
     if(debug) printf("KMEANS: performing the clustering...");
     for (i = 0; i < N_frames; i++) {
         mindist = FLT_MAX;
+        closest_center_index = 0;
         for(j = 0; j < N_centers; ++j) {
             d = distance(&chunk[i*dim], centers[j], dim, buffer_a, buffer_b);
             if(d<mindist) {
@@ -277,7 +282,15 @@ static PyObject* initCentersKMpp(PyObject *self, PyObject *args) {
     if (!PyArg_ParseTuple(args, "O!si", &PyArray_Type, &np_data, &metric, &k)) {
         goto error;
     }
+    if(PyArray_NDIM(np_data)!=2) { PyErr_SetString(PyExc_ValueError, "Number of dimensions of \"data\" isn\'t 2."); goto error; };
+    if(!PyArray_ISCARRAY_RO(np_data)) { PyErr_SetString(PyExc_ValueError, "\"data\" isn\'t C-style contiguous or isn\'t behaved."); goto error; };
+    #ifdef CLUSTERING_64
+    if(PyArray_TYPE(np_data)!=NPY_FLOAT64) { PyErr_SetString(PyExc_ValueError, "dtype of \"data\" isn\'t FLT (64)."); goto error; };
+    #else
+    if(PyArray_TYPE(np_data)!=NPY_FLOAT32) { PyErr_SetString(PyExc_ValueError, "dtype of \"data\" isn\'t FLT (32)."); goto error; };
+    #endif
     n_frames = np_data->dimensions[0];
+    if(n_frames==0) { PyErr_SetString(PyExc_ValueError, "\"data\" must contain at least one frame."); goto error; };
     dim = np_data->dimensions[1];
     data = PyArray_DATA(np_data);
     /*printf("-------- data ----------\n");

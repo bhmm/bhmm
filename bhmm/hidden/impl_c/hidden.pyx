@@ -42,6 +42,8 @@ def forward(A, pobs, pi, T=None, alpha_out=None, dtype=numpy.float32):
         T = pobs.shape[0] # if not set, use the length of pobs as trajectory length
     elif T > pobs.shape[0]:
         raise TypeError('T must be at most the length of pobs.')
+    if T < 1:
+        raise ValueError('T must be at least 1.')
     # set N
     N = A.shape[0]
     # prepare alpha array
@@ -73,6 +75,8 @@ def backward(A, pobs, T=None, beta_out=None, dtype=numpy.float32):
         T = pobs.shape[0] # if not set, use the length of pobs as trajectory length
     elif T > pobs.shape[0]:
         raise ValueError('T must be at most the length of pobs.')
+    if T < 1:
+        raise ValueError('T must be at least 1.')
     # set N
     N = A.shape[0]
     #cdef numpy.ndarray[double, ndim=2, mode="c"] beta = numpy.zeros( (T,N), dtype=numpy.double, order='C' )
@@ -157,6 +161,8 @@ def transition_counts(alpha, beta, A, pobs, T = None, out = None, dtype=numpy.fl
 def viterbi(A, pobs, pi, dtype=numpy.float32):
     N = A.shape[0]
     T = pobs.shape[0]
+    if T < 1:
+        raise ValueError('T must be at least 1.')
     # prepare path array
     cdef numpy.ndarray[int, ndim=1, mode="c"] path
     path = numpy.zeros( (T), dtype=ctypes.c_int, order='C' )
@@ -186,6 +192,8 @@ def sample_path(alpha, A, pobs, T = None, dtype=numpy.float32, seed=None):
         T = pobs.shape[0] # if not set, use the length of pobs as trajectory length
     elif T > pobs.shape[0] or T > alpha.shape[0]:
         raise ValueError('T must be at most the length of pobs and alpha.')
+    if T < 1:
+        raise ValueError('T must be at least 1.')
     # prepare path array
     cdef numpy.ndarray[int, ndim=1, mode="c"] path
     path = numpy.zeros( (T), dtype=ctypes.c_int, order='C' )
